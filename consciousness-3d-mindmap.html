@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consciousness — 3D Hub-and-Spoke Network</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #121c33 0%, #090e1c 65%, #050811 100%);
+    color: #e8eefc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    touch-action: none;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .hud {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    width: 280px;
+    max-width: calc(100vw - 28px);
+    background: rgba(12, 19, 36, 0.82);
+    border: 1px solid rgba(148, 179, 255, 0.22);
+    border-radius: 12px;
+    padding: 14px 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .hud h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    margin-bottom: 3px;
+  }
+  .hud .subtitle {
+    font-size: 11.5px;
+    color: #9cb0d9;
+    margin-bottom: 12px;
+    line-height: 1.35;
+  }
+  .control {
+    margin-bottom: 10px;
+  }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #c8d6f5;
+    margin-bottom: 4px;
+  }
+  .control input[type="range"] {
+    width: 100%;
+    accent-color: #6ea8ff;
+    cursor: pointer;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  button {
+    flex: 1;
+    border: 1px solid rgba(148, 179, 255, 0.28);
+    background: rgba(34, 52, 92, 0.72);
+    color: #e8eefc;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover {
+    background: rgba(54, 80, 138, 0.9);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 179, 255, 0.14);
+    font-size: 11px;
+    color: #b7c7e8;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .hint {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11.5px;
+    color: rgba(200, 214, 245, 0.78);
+    background: rgba(10, 16, 30, 0.7);
+    border: 1px solid rgba(148, 179, 255, 0.16);
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .info {
+    position: fixed;
+    right: 14px;
+    bottom: 44px;
+    max-width: 260px;
+    background: rgba(12, 19, 36, 0.86);
+    border: 1px solid rgba(148, 179, 255, 0.24);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #dce6fc;
+    display: none;
+  }
+  .info strong {
+    display: block;
+    color: #ffffff;
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud">
+  <h1>Consciousness 3D Mindmap</h1>
+  <div class="subtitle">Hub-and-spoke network with live 3D Coulomb repulsion and spring links.</div>
+  <div class="control">
+    <label for="repulsion"><span>Repulsion strength</span><span id="repulsionVal">2600</span></label>
+    <input id="repulsion" type="range" min="400" max="7000" step="100" value="2600">
+  </div>
+  <div class="control">
+    <label for="springLen"><span>Spoke length</span><span id="springLenVal">115</span></label>
+    <input id="springLen" type="range" min="65" max="200" step="5" value="115">
+  </div>
+  <div class="actions">
+    <button id="spinBtn" type="button">Auto-Orbit: On</button>
+    <button id="reheatBtn" type="button">Re-scatter</button>
+    <button id="resetBtn" type="button">Reset View</button>
+  </div>
+  <div class="legend">
+    <span class="legend-item"><span class="dot" style="background:#f8d26a"></span>Core</span>
+    <span class="legend-item"><span class="dot" style="background:#ff7b9c"></span>Felt Experience</span>
+    <span class="legend-item"><span class="dot" style="background:#56d4ff"></span>Thinking &amp; Memory</span>
+    <span class="legend-item"><span class="dot" style="background:#6ee7a8"></span>Attention &amp; Selfhood</span>
+  </div>
+</div>
+
+<div class="info" id="infoBox"></div>
+<div class="hint">Drag to orbit · Scroll or pinch to zoom · Tap a node for details</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+
+  const groups = {
+    core: { label: "Central Hub", color: "#f8d26a" },
+    felt: { label: "Felt Experience", color: "#ff7b9c" },
+    think: { label: "Thinking & Memory", color: "#56d4ff" },
+    attend: { label: "Attention & Selfhood", color: "#6ee7a8" }
+  };
+
+  const nodes = [
+    { id: "Consciousness", group: "core", tier: 0, radius: 18, note: "Central hub uniting felt experience, cognition, and attention." },
+
+    { id: "Felt Experience", group: "felt", tier: 1, radius: 13, note: "Branch hub for inner, subjective, first-person states." },
+    { id: "Experience", group: "felt", tier: 2, radius: 8.5, note: "Lived encounter with sensory, emotional, or mental events." },
+    { id: "Sentience", group: "felt", tier: 2, radius: 8.5, note: "Capacity to feel pleasure, pain, or sensation." },
+    { id: "Qualia", group: "felt", tier: 2, radius: 9.5, note: "Raw felt qualities, such as the redness of red." },
+    { id: "Subjectivity", group: "felt", tier: 2, radius: 9, note: "Perspective anchored in a particular point of view." },
+    { id: "Being", group: "felt", tier: 2, radius: 8, note: "Immediate sense of existing." },
+    { id: "Presence", group: "felt", tier: 2, radius: 8.5, note: "Felt immediacy of the current moment." },
+    { id: "Phenomenon", group: "felt", tier: 2, radius: 8, note: "Anything as it appears directly in awareness." },
+
+    { id: "Thinking & Memory", group: "think", tier: 1, radius: 13, note: "Branch hub for mental representation, recall, and reasoning." },
+    { id: "Mind", group: "think", tier: 2, radius: 9.5, note: "System of conscious and unconscious mental processes." },
+    { id: "Cognition", group: "think", tier: 2, radius: 8.5, note: "Information processing, reasoning, and judgment." },
+    { id: "Thought", group: "think", tier: 2, radius: 8.5, note: "Concepts, inner speech, and mental imagery." },
+    { id: "Memory", group: "think", tier: 2, radius: 8.5, note: "Encoding, storage, and recall across time." },
+    { id: "Intentionality", group: "think", tier: 2, radius: 8.5, note: "Directedness of a mental state toward an object or idea." },
+    { id: "Reflection", group: "think", tier: 2, radius: 8.5, note: "Turning thought back onto one's own states (deduplicated)." },
+
+    { id: "Attention & Selfhood", group: "attend", tier: 1, radius: 13, note: "Branch hub for focus, clarity, identity, and relational attunement." },
+    { id: "Awareness", group: "attend", tier: 2, radius: 9.5, note: "Broad registration of internal or external surroundings." },
+    { id: "Attention", group: "attend", tier: 2, radius: 9, note: "Selective allocation of processing resources." },
+    { id: "Selfhood", group: "attend", tier: 2, radius: 8.5, note: "Sense of being a continuous agent or owner of experience." },
+    { id: "Lucidity", group: "attend", tier: 2, radius: 8, note: "Clarity and coherence of conscious awareness." },
+    { id: "Awakening", group: "attend", tier: 2, radius: 8.5, note: "Shift into heightened alertness or insight." },
+    { id: "Mindfulness", group: "attend", tier: 2, radius: 8, note: "Steady, non-reactive noticing of present experience." },
+    { id: "Perception", group: "attend", tier: 2, radius: 9.5, note: "Organized interpretation of sensory input." },
+    { id: "Intuition", group: "attend", tier: 2, radius: 8, note: "Rapid pattern recognition without explicit reasoning." },
+    { id: "Empathy", group: "attend", tier: 2, radius: 8.5, note: "Resonating with and modeling another's felt state." }
+  ];
+
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const links = [];
+  const hubNames = ["Felt Experience", "Thinking & Memory", "Attention & Selfhood"];
+  hubNames.forEach(hub => links.push({ source: byId["Consciousness"], target: byId[hub], hubLink: true }));
+  nodes.forEach(node => {
+    if (node.tier === 2) {
+      const parentName = node.group === "felt" ? "Felt Experience" : node.group === "think" ? "Thinking & Memory" : "Attention & Selfhood";
+      links.push({ source: byId[parentName], target: node, hubLink: false });
+    }
+  });
+
+  function scatterNodes() {
+    nodes.forEach((n, idx) => {
+      if (n.tier === 0) {
+        n.x = 0; n.y = 0; n.z = 0;
+      } else if (n.tier === 1) {
+        const angle = hubNames.indexOf(n.id) * ((Math.PI * 2) / 3);
+        n.x = Math.cos(angle) * 120;
+        n.y = (hubNames.indexOf(n.id) - 1) * 35;
+        n.z = Math.sin(angle) * 120;
+      } else {
+        const phi = Math.acos(1 - 2 * ((idx + 0.5) / nodes.length));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
+        const r = 190 + (idx % 4) * 28;
+        n.x = r * Math.sin(phi) * Math.cos(theta);
+        n.y = r * Math.cos(phi);
+        n.z = r * Math.sin(phi) * Math.sin(theta);
+      }
+      n.vx = 0; n.vy = 0; n.vz = 0;
+    });
+  }
+  scatterNodes();
+
+  let repulsion = 2600;
+  let springLength = 115;
+  let yaw = 0.45;
+  let pitch = 0.25;
+  let zoom = 540;
+  let autoOrbit = true;
+  let selected = null;
+  let projected = [];
+
+  const repulsionInput = document.getElementById("repulsion");
+  const repulsionVal = document.getElementById("repulsionVal");
+  const springLenInput = document.getElementById("springLen");
+  const springLenVal = document.getElementById("springLenVal");
+  const spinBtn = document.getElementById("spinBtn");
+  const reheatBtn = document.getElementById("reheatBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const infoBox = document.getElementById("infoBox");
+
+  repulsionInput.addEventListener("input", () => {
+    repulsion = Number(repulsionInput.value);
+    repulsionVal.textContent = repulsion;
+  });
+  springLenInput.addEventListener("input", () => {
+    springLength = Number(springLenInput.value);
+    springLenVal.textContent = springLength;
+  });
+  spinBtn.addEventListener("click", () => {
+    autoOrbit = !autoOrbit;
+    spinBtn.textContent = autoOrbit ? "Auto-Orbit: On" : "Auto-Orbit: Off";
+  });
+  reheatBtn.addEventListener("click", scatterNodes);
+  resetBtn.addEventListener("click", () => {
+    yaw = 0.45;
+    pitch = 0.25;
+    zoom = 540;
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  let dragging = false;
+  let moved = false;
+  let lastX = 0;
+  let lastY = 0;
+  let pinchDist = null;
+
+  canvas.addEventListener("pointerdown", e => {
+    dragging = true;
+    moved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    yaw += dx * 0.0065;
+    pitch = Math.max(-1.35, Math.min(1.35, pitch + dy * 0.0065));
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  canvas.addEventListener("pointerup", e => {
+    dragging = false;
+    if (!moved) {
+      let hit = null;
+      for (let i = projected.length - 1; i >= 0; i--) {
+        const p = projected[i];
+        const d = Math.hypot(e.clientX - p.sx, e.clientY - p.sy);
+        if (d <= Math.max(14, p.sr + 6)) {
+          hit = p.node;
+          break;
+        }
+      }
+      selected = hit;
+      if (selected) {
+        infoBox.style.display = "block";
+        infoBox.innerHTML = "";
+        const title = document.createElement("strong");
+        title.textContent = selected.id + " (" + groups[selected.group].label + ")";
+        const desc = document.createElement("span");
+        desc.textContent = selected.note;
+        infoBox.appendChild(title);
+        infoBox.appendChild(desc);
+      } else {
+        infoBox.style.display = "none";
+      }
+    }
+  });
+
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoom = Math.max(260, Math.min(980, zoom + e.deltaY * 0.35));
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", e => {
+    if (e.touches.length === 2) {
+      const d = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (pinchDist !== null) {
+        zoom = Math.max(260, Math.min(980, zoom - (d - pinchDist) * 1.1));
+      }
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchend", () => { pinchDist = null; });
+
+  function stepPhysics() {
+    const nCount = nodes.length;
+    for (let i = 0; i < nCount; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nCount; j++) {
+        const b = nodes[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let dz = b.z - a.z;
+        const distSq = dx * dx + dy * dy + dz * dz + 36;
+        const dist = Math.sqrt(distSq);
+        const force = repulsion / distSq;
+        const fx = (dx / dist) * force;
+        const fy = (dy / dist) * force;
+        const fz = (dz / dist) * force;
+        if (a.tier !== 0) { a.vx -= fx; a.vy -= fy; a.vz -= fz; }
+        if (b.tier !== 0) { b.vx += fx; b.vy += fy; b.vz += fz; }
+      }
+    }
+
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      const a = link.source;
+      const b = link.target;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dz = b.z - a.z;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+      const rest = link.hubLink ? springLength * 1.12 : springLength * 0.85;
+      const stiffness = link.hubLink ? 0.055 : 0.045;
+      const pull = (dist - rest) * stiffness;
+      const fx = (dx / dist) * pull;
+      const fy = (dy / dist) * pull;
+      const fz = (dz / dist) * pull;
+      if (a.tier !== 0) { a.vx += fx; a.vy += fy; a.vz += fz; }
+      if (b.tier !== 0) { b.vx -= fx; b.vy -= fy; b.vz -= fz; }
+    }
+
+    for (let i = 0; i < nCount; i++) {
+      const n = nodes[i];
+      if (n.tier === 0) {
+        n.x = 0; n.y = 0; n.z = 0;
+        continue;
+      }
+      n.vx -= n.x * 0.0022;
+      n.vy -= n.y * 0.0022;
+      n.vz -= n.z * 0.0022;
+      n.vx *= 0.86;
+      n.vy *= 0.86;
+      n.vz *= 0.86;
+      n.x += n.vx;
+      n.y += n.vy;
+      n.z += n.vz;
+    }
+  }
+
+  function project(n, w, h) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = n.x * cy - n.z * sy;
+    const z1 = n.x * sy + n.z * cy;
+    const y2 = n.y * cp - z1 * sp;
+    const z2 = n.y * sp + z1 * cp;
+    const fov = 560;
+    const scale = fov / Math.max(90, fov + z2 + zoom - 420);
+    return {
+      node: n,
+      sx: w * 0.5 + x1 * scale,
+      sy: h * 0.52 + y2 * scale,
+      z: z2,
+      scale,
+      sr: n.radius * scale
+    };
+  }
+
+  function render() {
+    stepPhysics();
+    if (autoOrbit && !dragging) yaw += 0.0025;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const map = new Map();
+    projected = nodes.map(n => {
+      const p = project(n, w, h);
+      map.set(n.id, p);
+      return p;
+    });
+
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      const pa = map.get(link.source.id);
+      const pb = map.get(link.target.id);
+      const color = groups[link.target.group].color;
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = link.hubLink ? 0.55 : 0.34;
+      ctx.lineWidth = link.hubLink ? 2.1 : 1.25;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    projected.sort((a, b) => b.z - a.z);
+
+    for (let i = 0; i < projected.length; i++) {
+      const p = projected[i];
+      const color = groups[p.node.group].color;
+      const isSelected = selected && selected.id === p.node.id;
+      const depthAlpha = Math.max(0.38, Math.min(1, p.scale * 0.92));
+
+      ctx.save();
+      ctx.globalAlpha = depthAlpha;
+
+      const glow = ctx.createRadialGradient(p.sx, p.sy, p.sr * 0.1, p.sx, p.sy, p.sr * 2.2);
+      glow.addColorStop(0, color);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, p.sr * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(3, p.sr), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isSelected || p.node.tier === 0) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = isSelected ? 2.4 : 1.5;
+        ctx.stroke();
+      }
+
+      const fontSize = Math.round(Math.max(10, (p.node.tier === 0 ? 15 : p.node.tier === 1 ? 12.5 : 11) * p.scale));
+      ctx.font = (p.node.tier < 2 ? "700 " : "500 ") + fontSize + "px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "rgba(7, 11, 22, 0.85)";
+      ctx.fillText(p.node.id, p.sx + 1, p.sy + p.sr + 5);
+      ctx.fillStyle = "#eef3ff";
+      ctx.fillText(p.node.id, p.sx, p.sy + p.sr + 4);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
