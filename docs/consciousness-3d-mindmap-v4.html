@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consciousness — 3D Hub-and-Spoke Network</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #121c33 0%, #090e1c 65%, #050811 100%);
+    color: #e8eefc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    touch-action: none;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    width: 268px;
+    max-width: calc(100vw - 24px);
+    background: rgba(12, 19, 36, 0.84);
+    border: 1px solid rgba(148, 179, 255, 0.24);
+    border-radius: 12px;
+    padding: 10px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    transition: width 0.18s ease, padding 0.18s ease;
+    z-index: 10;
+  }
+  .hud.collapsed {
+    width: auto;
+    padding: 7px 11px;
+    border-radius: 999px;
+  }
+  .hud-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hud h1 {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .toggle-btn {
+    flex: 0 0 auto;
+    border: 1px solid rgba(148, 179, 255, 0.32);
+    background: rgba(34, 52, 92, 0.8);
+    color: #e8eefc;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .toggle-btn:hover {
+    background: rgba(54, 80, 138, 0.95);
+  }
+  .hud-body {
+    margin-top: 10px;
+  }
+  .hud.collapsed .hud-body {
+    display: none;
+  }
+  .hud .subtitle {
+    font-size: 11px;
+    color: #9cb0d9;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .control {
+    margin-bottom: 9px;
+  }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #c8d6f5;
+    margin-bottom: 3px;
+  }
+  .control input[type="range"] {
+    width: 100%;
+    accent-color: #6ea8ff;
+    cursor: pointer;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .actions button {
+    flex: 1 1 calc(50% - 3px);
+    border: 1px solid rgba(148, 179, 255, 0.28);
+    background: rgba(34, 52, 92, 0.72);
+    color: #e8eefc;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .actions button:hover {
+    background: rgba(54, 80, 138, 0.9);
+  }
+  .actions button.active {
+    border-color: rgba(216, 180, 254, 0.65);
+    background: rgba(91, 61, 148, 0.78);
+    color: #f6efff;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(148, 179, 255, 0.14);
+    font-size: 10.5px;
+    color: #b7c7e8;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .diamond {
+    width: 7px;
+    height: 7px;
+    background: #d8b4fe;
+    transform: rotate(45deg);
+    display: inline-block;
+  }
+  .hint {
+    position: fixed;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: rgba(200, 214, 245, 0.78);
+    background: rgba(10, 16, 30, 0.72);
+    border: 1px solid rgba(148, 179, 255, 0.16);
+    padding: 5px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .sheet {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 104%);
+    width: min(560px, 100vw);
+    max-height: 62vh;
+    background: rgba(11, 18, 34, 0.94);
+    border-top: 1px solid rgba(148, 179, 255, 0.28);
+    border-left: 1px solid rgba(148, 179, 255, 0.18);
+    border-right: 1px solid rgba(148, 179, 255, 0.18);
+    border-radius: 16px 16px 0 0;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    backdrop-filter: blur(14px);
+    box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.55);
+    transition: transform 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    touch-action: pan-y;
+    user-select: text;
+  }
+  .sheet.open {
+    transform: translate(-50%, 0);
+  }
+  .sheet-grab {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(164, 190, 245, 0.35);
+    margin: 0 auto 10px;
+    flex: 0 0 auto;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex: 0 0 auto;
+  }
+  .sheet-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .sheet-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+  .sheet-close {
+    flex: 0 0 auto;
+    border: 1px solid rgba(148, 179, 255, 0.3);
+    background: rgba(34, 52, 92, 0.8);
+    color: #e8eefc;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .sheet-scroll {
+    overflow-y: auto;
+    padding-right: 4px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #dce6fc;
+  }
+  .sheet-section {
+    margin-top: 10px;
+  }
+  .sheet-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #9cb6eb;
+    margin-bottom: 3px;
+  }
+  .sheet-source {
+    margin-top: 12px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(148, 179, 255, 0.16);
+    font-size: 11.5px;
+    color: #a9bee8;
+  }
+  .sheet-source a {
+    color: #82b6ff;
+    text-decoration: none;
+  }
+  .sheet-source a:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 640px) {
+    .hud {
+      width: 236px;
+      padding: 8px 10px;
+    }
+    .hud h1 {
+      font-size: 12.5px;
+    }
+    .sheet {
+      max-height: 66vh;
+      padding: 10px 14px max(14px, env(safe-area-inset-bottom));
+    }
+    .sheet-title {
+      font-size: 15.5px;
+    }
+    .sheet-scroll {
+      font-size: 12.5px;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud" id="hud">
+  <div class="hud-header">
+    <h1>Consciousness 3D</h1>
+    <button id="toggleHudBtn" class="toggle-btn" type="button" aria-expanded="true" aria-controls="hudBody">Hide</button>
+  </div>
+  <div class="hud-body" id="hudBody">
+    <div class="subtitle">Tap any hub, spoke, or dashed bridge diamond to read its grounded profile.</div>
+    <div class="control">
+      <label for="repulsion"><span>Repulsion strength</span><span id="repulsionVal">2600</span></label>
+      <input id="repulsion" type="range" min="400" max="7000" step="100" value="2600">
+    </div>
+    <div class="control">
+      <label for="springLen"><span>Spoke length</span><span id="springLenVal">115</span></label>
+      <input id="springLen" type="range" min="65" max="200" step="5" value="115">
+    </div>
+    <div class="actions">
+      <button id="crossBtn" class="active" type="button">Bridges: On</button>
+      <button id="spinBtn" type="button">Orbit: On</button>
+      <button id="reheatBtn" type="button">Scatter</button>
+      <button id="resetBtn" type="button">Reset</button>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="dot" style="background:#f8d26a"></span>Core</span>
+      <span class="legend-item"><span class="dot" style="background:#ff7b9c"></span>Felt Experience</span>
+      <span class="legend-item"><span class="dot" style="background:#56d4ff"></span>Thinking &amp; Memory</span>
+      <span class="legend-item"><span class="dot" style="background:#6ee7a8"></span>Attention &amp; Selfhood</span>
+      <span class="legend-item"><span class="diamond"></span>Cross-link Bridge</span>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheetTitle">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-badge" id="sheetBadge"></div>
+      <div class="sheet-title" id="sheetTitle"></div>
+    </div>
+    <button id="sheetCloseBtn" class="sheet-close" type="button">Close</button>
+  </div>
+  <div class="sheet-scroll" id="sheetScroll"></div>
+</div>
+
+<div class="hint">Drag to orbit · Pinch/scroll to zoom · Tap nodes or bridge diamonds</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+  const hud = document.getElementById("hud");
+  const toggleHudBtn = document.getElementById("toggleHudBtn");
+  const sheet = document.getElementById("sheet");
+  const sheetBadge = document.getElementById("sheetBadge");
+  const sheetTitle = document.getElementById("sheetTitle");
+  const sheetScroll = document.getElementById("sheetScroll");
+  const sheetCloseBtn = document.getElementById("sheetCloseBtn");
+
+  function setHudCollapsed(collapsed) {
+    hud.classList.toggle("collapsed", collapsed);
+    toggleHudBtn.textContent = collapsed ? "Controls" : "Hide";
+    toggleHudBtn.setAttribute("aria-expanded", String(!collapsed));
+  }
+  toggleHudBtn.addEventListener("click", () => setHudCollapsed(!hud.classList.contains("collapsed")));
+  if (window.innerWidth <= 640) setHudCollapsed(true);
+
+  const groups = {
+    core: { label: "Central Hub", color: "#f8d26a" },
+    felt: { label: "Felt Experience Hub", color: "#ff7b9c" },
+    think: { label: "Thinking & Memory Hub", color: "#56d4ff" },
+    attend: { label: "Attention & Selfhood Hub", color: "#6ee7a8" }
+  };
+
+  const sources = {
+    consciousness: { title: "Consciousness — Stanford Encyclopedia of Philosophy", url: "https://plato.stanford.edu/entries/consciousness/" },
+    intentionality: { title: "Consciousness and Intentionality — SEP", url: "https://plato.stanford.edu/entries/consciousness-intentionality/" },
+    qualia: { title: "Qualia — Stanford Encyclopedia of Philosophy", url: "https://plato.stanford.edu/entries/qualia/" },
+    self: { title: "Self-Consciousness — Stanford Encyclopedia of Philosophy", url: "https://plato.stanford.edu/entries/self-consciousness/" },
+    convSelf: { title: "Consciousness of Self — SEP", url: "https://plato.stanford.edu/entries/consciousness-intentionality/consciousness-self.html" },
+    rep: { title: "Mental Representation — SEP", url: "https://plato.stanford.edu/entries/mental-representation/" },
+    repCon: { title: "Representational Theories of Consciousness — SEP", url: "https://plato.stanford.edu/entries/consciousness-representational/" },
+    attention: { title: "Attention — Stanford Encyclopedia of Philosophy", url: "https://plato.stanford.edu/entries/attention/" },
+    memory: { title: "Memory — Stanford Encyclopedia of Philosophy", url: "https://plato.stanford.edu/entries/memory/" },
+    phenom: { title: "Phenomenology and Intentionalism — SEP", url: "https://plato.stanford.edu/entries/consciousness-intentionality/phenomenology-intentionalism.html" }
+  };
+
+  const nodes = [
+    {
+      id: "Consciousness",
+      group: "core",
+      tier: 0,
+      radius: 18,
+      overview: "In philosophy of mind and cognitive science, consciousness spans creature concepts (being awake or sentient), state concepts (phenomenal, qualitative, access, and narrative awareness), and the unity that binds them into one lived flow.",
+      debate: "The central split separates descriptive questions (what experience feels like), explanatory questions (how physical processes bridge the explanatory gap), and functional questions (why conscious access aids flexible control and social coordination).",
+      example: "Dualists, panpsychists, physicalists, functionalists, higher-order theorists, and representationalists all compete to explain how neural activity yields an inner point of view.",
+      src: "consciousness"
+    },
+    {
+      id: "Felt Experience",
+      group: "felt",
+      tier: 1,
+      radius: 13,
+      overview: "This branch groups first-person, phenomenal features—what philosophers call the 'something it is like' side of mental life, spanning bodily sensations, colors, sounds, moods, and felt emotions.",
+      debate: "Representationalists argue that felt quality reduces to what a state represents about the world, while phenomenalists and non-reductive theorists hold that intrinsic felt character goes beyond content alone.",
+      example: "Tasting espresso combines sensory detectors in the mouth with an immediate, subjective bitterness that no third-person wavelength chart captures on its own.",
+      src: "qualia"
+    },
+    {
+      id: "Experience",
+      group: "felt",
+      tier: 2,
+      radius: 8.5,
+      overview: "Experience names the live occurrence of undergoing sensory perceptions, bodily feelings, emotions, or episodic thoughts from a first-person standpoint.",
+      debate: "Kant argued that coherent experience cannot be a loose chain of raw impressions; it requires structured organization in space, time, and causality anchored to a subject.",
+      example: "Walking into a cold wind integrates touch, sound, balance, and mood into a single unified episode rather than isolated data points.",
+      src: "consciousness"
+    },
+    {
+      id: "Sentience",
+      group: "felt",
+      tier: 2,
+      radius: 8.5,
+      overview: "Sentience is a creature-level form of consciousness: the basic capacity to undergo felt states such as pleasure, pain, warmth, or sensory responsiveness without needing complex language.",
+      debate: "Researchers debate where sentience begins across biological species and whether engineered AI systems could ever possess genuine felt states rather than behavioral mimicry.",
+      example: "Pulling a hand away from a hot stove involves both fast reflex wiring and the felt sting that marks sentient pain.",
+      src: "consciousness"
+    },
+    {
+      id: "Qualia",
+      group: "felt",
+      tier: 2,
+      radius: 9.5,
+      overview: "Qualia are the introspectively accessible, phenomenal qualities of experience—the felt hurtfulness of pain, the warmth of sunlight, or the vividness of a color appearance.",
+      debate: "Thought experiments like the Knowledge Argument (Mary the color scientist) and philosophical zombies fuel clashes among functionalism, representationalism, illusionism, and Russellian monism.",
+      example: "Knowing every neural fact about red wavelengths still sparks debate over whether seeing a ripe tomato for the first time teaches a new phenomenal fact.",
+      src: "qualia"
+    },
+    {
+      id: "Subjectivity",
+      group: "felt",
+      tier: 2,
+      radius: 9,
+      overview: "Subjectivity captures the perspectival structure of experience: mental states appear to someone, organized around a lived viewpoint rather than a neutral view from nowhere.",
+      debate: "Phenomenologists such as Zahavi and Nida-Rümelin emphasize a basic 'for-me-ness' built into every experience, whereas Humean skeptics deny finding any separate self-object inside perception.",
+      example: "Two people sitting in the same concert hall share one acoustic event yet inhabit distinct auditory and emotional perspectives.",
+      src: "convSelf"
+    },
+    {
+      id: "Being",
+      group: "felt",
+      tier: 2,
+      radius: 8,
+      overview: "In phenomenological traditions linked to Heidegger and Sartre, being points to the background condition of existing as an open arena in which things can show up and matter at all.",
+      debate: "Phenomenologists resist treating conscious existence as just one physical object placed alongside chairs and stones, stressing lived involvement over detached observation.",
+      example: "Before labeling a hammer by weight or material, you encounter it immediately as something ready to grip and swing.",
+      src: "phenom"
+    },
+    {
+      id: "Presence",
+      group: "felt",
+      tier: 2,
+      radius: 8.5,
+      overview: "Presence refers to the felt immediacy and transparency of experience—the sense that objects and events are right here before you rather than viewed on an internal screen.",
+      debate: "Representational and relational theories disagree over whether apparent immediacy comes from mental representations being 'transparent' to introspection or from direct contact with the world.",
+      example: "When you look at a blue mug, you notice the blue surface of the mug itself rather than an inner picture floating behind your eyes.",
+      src: "repCon"
+    },
+    {
+      id: "Phenomenon",
+      group: "felt",
+      tier: 2,
+      radius: 8,
+      overview: "A phenomenon is anything precisely as it appears in conscious experience, studied by describing appearances carefully before layering on metaphysical assumptions.",
+      debate: "Husserl, Sartre, and Merleau-Ponty used phenomenological description to examine how stable objects, time flow, and shared social worlds take shape inside shifting appearances.",
+      example: "Turning a coin in your hand yields changing ellipses in appearance that you nevertheless experience as one round coin.",
+      src: "phenom"
+    },
+    {
+      id: "Thinking & Memory",
+      group: "think",
+      tier: 1,
+      radius: 13,
+      overview: "This hub gathers content-bearing mental states: how minds represent facts and objects, chain thoughts together, preserve past episodes, and reflect on their own activity.",
+      debate: "Classicists model thought as rule-governed manipulation of language-like symbols, while connectionists model it as spreading activation across networks of simple processing units.",
+      example: "Planning tomorrow's commute blends spatial imagery, stored route memory, and goal-directed reasoning.",
+      src: "rep"
+    },
+    {
+      id: "Mind",
+      group: "think",
+      tier: 2,
+      radius: 9.5,
+      overview: "Mind encompasses the broader system of both conscious and unconscious capacities—perception, belief, desire, emotion, imagination, memory, and action control.",
+      debate: "Philosophers debate whether mental states are strictly inside the skull (internalism) or partly constituted by bodily action, tools, and environment (externalism and enactivism).",
+      example: "Recognizing a friend's voice happens instantaneously through unconscious processing before conscious thought names them.",
+      src: "rep"
+    },
+    {
+      id: "Cognition",
+      group: "think",
+      tier: 2,
+      radius: 8.5,
+      overview: "Cognition covers information processing—categorizing, inferring, problem-solving, language comprehension, and decision-making—whether accompanied by felt awareness or not.",
+      debate: "Embodied, embedded, situated, and enactivist approaches challenge purely abstract computer metaphors by tying cognition closely to sensorimotor interaction.",
+      example: "Balancing on a bicycle relies on continuous predictive adjustments that run largely outside verbal thought.",
+      src: "phenom"
+    },
+    {
+      id: "Thought",
+      group: "think",
+      tier: 2,
+      radius: 8.5,
+      overview: "Thought includes propositional attitudes (believing, doubting, hoping) as well as inner speech and quasi-perceptual mental imagery used in reasoning and planning.",
+      debate: "Philosophers debate whether conscious thinking has its own distinct 'cognitive phenomenology' or borrows all of its felt texture from sensory imagery and inner words.",
+      example: "Suddenly grasping the punchline of a joke shifts understanding even before you spell it out aloud.",
+      src: "intentionality"
+    },
+    {
+      id: "Memory",
+      group: "think",
+      tier: 2,
+      radius: 8.5,
+      overview: "Philosophy and psychology divide long-term memory into episodic ('remembering an event'), semantic ('remembering that a fact holds'), and procedural ('remembering how').",
+      debate: "Causal trace theories require a preserved link to a past experience, whereas simulation theories treat episodic remembering as constructive mental time travel.",
+      example: "Recalling last summer's hike differs from knowing the trail's elevation or knowing how to tie bootlaces.",
+      src: "memory"
+    },
+    {
+      id: "Intentionality",
+      group: "think",
+      tier: 2,
+      radius: 8.5,
+      overview: "Revived by Franz Brentano as a hallmark of the mental, intentionality is the power of thoughts, perceptions, and desires to be about, represent, or point toward something.",
+      debate: "A major fault line divides theories that ground intentionality in causal/evolutionary tracking from phenomenal intentionality views that root reference in conscious experience itself.",
+      example: "You can think about a golden mountain even though no such mountain exists in the physical world.",
+      src: "intentionality"
+    },
+    {
+      id: "Reflection",
+      group: "think",
+      tier: 2,
+      radius: 8.5,
+      overview: "Reflection turns mental scrutiny back onto your own beliefs, motives, and experiences (deduplicated from the repeated word in the original graphic).",
+      debate: "Higher-order theories tie state consciousness to representing one's own mental states, while Sartre distinguished explicit reflection from quieter pre-reflective self-awareness.",
+      example: "Noticing that frustration—not evidence—is driving your argument is an act of reflective self-monitoring.",
+      src: "convSelf"
+    },
+    {
+      id: "Attention & Selfhood",
+      group: "attend",
+      tier: 1,
+      radius: 13,
+      overview: "This branch connects selective prioritization (what rises to the foreground) with self-awareness, clarity, and understanding other minds.",
+      debate: "Philosophers actively dispute whether attention is required for conscious awareness at all, or whether rich peripheral experience exists outside focused attention.",
+      example: "Hearing your name across a noisy café abruptly pulls unattended background speech into sharp focus.",
+      src: "attention"
+    },
+    {
+      id: "Awareness",
+      group: "attend",
+      tier: 2,
+      radius: 9.5,
+      overview: "Awareness denotes registering internal states or external surroundings—ranging from broad ambient wakefulness to explicit awareness of oneself as the subject.",
+      debate: "Theorists separate phenomenal awareness (having felt experience) from access awareness (having information poised for reasoning, reporting, and action).",
+      example: "While reading, you remain broadly aware of room lighting and chair pressure without inspecting either one.",
+      src: "consciousness"
+    },
+    {
+      id: "Attention",
+      group: "attend",
+      tier: 2,
+      radius: 9,
+      overview: "Attention is the selective directedness of mental life across perception, action, and thought—either steered voluntarily or captured by sudden stimuli.",
+      debate: "Competing frameworks explain attention via capacity limits, feature binding, selection-for-action, biased competition, and Bayesian precision weighting.",
+      example: "Threading a needle narrows visual and motor selection while suppressing nearby distractions.",
+      src: "attention"
+    },
+    {
+      id: "Selfhood",
+      group: "attend",
+      tier: 2,
+      radius: 8.5,
+      overview: "Selfhood centers on awareness of oneself as oneself—paradigmatically expressed with 'I', 'me', and 'my'—alongside feelings of bodily ownership and agency.",
+      debate: "Accounts span minimal bodily and pre-reflective self-awareness through Locke's memory-based personhood and narrative accounts of identity over time.",
+      example: "First-person indexicals matter in action: realizing 'I am the shopper spilling sugar' prompts you to stop walking in a way 'someone is spilling sugar' does not.",
+      src: "self"
+    },
+    {
+      id: "Lucidity",
+      group: "attend",
+      tier: 2,
+      radius: 8,
+      overview: "Lucidity marks clear, coherent, metacognitive awareness of one's current state—most famously when a dreamer recognizes that they are dreaming.",
+      debate: "Studies of lucid states help researchers test how reflective monitoring, memory access, and voluntary control can switch on while sensory reality stays internally generated.",
+      example: "Spotting an impossible street layout mid-dream and realizing you are asleep illustrates sudden metacognitive lucidity.",
+      src: "consciousness"
+    },
+    {
+      id: "Awakening",
+      group: "attend",
+      tier: 2,
+      radius: 8.5,
+      overview: "Awakening spans both the biological shift into wakefulness (creature consciousness) and contemplative or philosophical shifts toward clearer noticing.",
+      debate: "Both empirical sleep research and contemplative traditions study how baseline arousal interacts with clarity, emotional reactivity, and habitual self-models.",
+      example: "Transitioning out of deep sleep restores sensory responsiveness, working memory, and narrative continuity in stages.",
+      src: "consciousness"
+    },
+    {
+      id: "Mindfulness",
+      group: "attend",
+      tier: 2,
+      radius: 8,
+      overview: "Mindfulness pairs steady present-moment attention with non-reactive observation of sensations, thoughts, and feelings as passing events.",
+      debate: "Philosophers compare mindful noticing with both executive attention control and phenomenological suspension of habitual assumptions.",
+      example: "Labeling an anxious thought as 'a thought appearing now' creates distance between noticing and automatically acting on it.",
+      src: "attention"
+    },
+    {
+      id: "Perception",
+      group: "attend",
+      tier: 2,
+      radius: 9.5,
+      overview: "Perception organizes sensory input from vision, hearing, touch, taste, smell, and bodily sense into structured awareness of objects and events.",
+      debate: "Key debates ask whether perception carries non-conceptual content richer than words and whether perceivers contact objects directly or via inner representations.",
+      example: "A tilted dinner plate looks elliptical from an angle yet is still perceived immediately as a circular object in 3D space.",
+      src: "repCon"
+    },
+    {
+      id: "Intuition",
+      group: "attend",
+      tier: 2,
+      radius: 8,
+      overview: "Intuition refers to immediate seeming or rapid pattern recognition that guides judgment before step-by-step verbal justification is assembled.",
+      debate: "Epistemologists debate when intuitive seemings supply reliable starting evidence versus when cognitive bias or unexamined habit distorts them.",
+      example: "An experienced chess player spots a dangerous fork on sight before calculating every reply line.",
+      src: "rep"
+    },
+    {
+      id: "Empathy",
+      group: "attend",
+      tier: 2,
+      radius: 8.5,
+      overview: "Empathy bridges selfhood and intersubjectivity—grasping and resonating with another person's felt perspective rather than treating them purely as an external object.",
+      debate: "Accounts of other minds weigh inference by analogy, inner simulation, and phenomenological claims that emotion is partly perceived directly in expression and posture.",
+      example: "Wincing when you watch someone slam a finger in a drawer combines rapid affective resonance with awareness that the pain belongs to them.",
+      src: "self"
+    }
+  ];
+
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  const crossLinks = [
+    {
+      from: "Qualia",
+      to: "Perception",
+      overview: "This bridge connects raw felt qualities (like the vividness of red or the crispness of a bell) with the sensory systems that organize incoming signals into objects and scenes.",
+      debate: "Representationalists argue that perceptual qualia are completely determined by what perception represents about external surfaces, whereas non-representationalists hold that two perceivers could represent the same scene with inverted color qualia.",
+      example: "Stepping from a dim hallway into afternoon sun changes both what you visually categorize and the blinding felt brightness of the sidewalk.",
+      src: "repCon"
+    },
+    {
+      from: "Subjectivity",
+      to: "Intentionality",
+      overview: "This bridge joins having an inner, first-person point of view with intentionality—the capacity of mental states to be directed toward or about objects, events, and possibilities.",
+      debate: "Phenomenal intentionality theorists argue that genuine aboutness originates inside subjective experience itself, while tracking theorists treat intentional reference as a causal or evolutionary relation that can exist without felt awareness.",
+      example: "Dreading a delayed flight simultaneously feels uneasy from your viewpoint and points specifically toward the missed connection ahead.",
+      src: "intentionality"
+    },
+    {
+      from: "Subjectivity",
+      to: "Selfhood",
+      overview: "This bridge links the quiet perspectival feel built into any moment of experience ('for-me-ness') with the richer sense of being a distinct, continuing person who owns thoughts and actions.",
+      debate: "Minimal-self accounts treat subjectivity and basic selfhood as inseparable features of every conscious episode, while narrative and bundle theorists argue that a full self is constructed over time rather than given immediately.",
+      example: "Feeling a sudden toothache carries an unmistakable sense that the ache is happening to you even before you tell any story about your identity.",
+      src: "convSelf"
+    },
+    {
+      from: "Presence",
+      to: "Awareness",
+      overview: "This bridge ties the felt immediacy of objects appearing right before you to broad awareness of your internal state and surrounding environment.",
+      debate: "Direct realists describe presence as unmediated contact with the world in awareness, whereas predictive-processing and representational views treat felt presence as the brain's real-time model of what is currently accessible.",
+      example: "Looking up from a phone screen restores wide peripheral awareness of the room, making chairs, voices, and airflow feel immediately present.",
+      src: "consciousness"
+    },
+    {
+      from: "Reflection",
+      to: "Mindfulness",
+      overview: "This bridge contrasts two ways of turning awareness back onto mental life: analytical reflection evaluates reasons and beliefs, while mindfulness observes passing thoughts and sensations without reacting or arguing with them.",
+      debate: "Philosophers and cognitive scientists debate whether mindful observation relies on a quieter form of higher-order metacognition or temporarily loosens conceptual commentary altogether.",
+      example: "During a tense conversation, mindfulness notices tight shoulders and racing thoughts as they arise, while reflection later examines why the remark stung.",
+      src: "attention"
+    },
+    {
+      from: "Memory",
+      to: "Selfhood",
+      overview: "This bridge marks one of philosophy's oldest links: episodic memory stitches separate moments into a continuous personal history anchored to one enduring self.",
+      debate: "Following John Locke, psychological-continuity theorists tie personal identity to overlapping chains of memory, while critics point out memory gaps, false memories, and circularity if genuine memory already presupposes the same self.",
+      example: "Remembering your first day at a new job from the inside connects who you are today with the person who walked through that door years ago.",
+      src: "memory"
+    },
+    {
+      from: "Empathy",
+      to: "Sentience",
+      overview: "This bridge connects social understanding of another mind with basic sentience—the capacity to feel pleasure, pain, fear, and warmth that makes another creature's point of view matter.",
+      debate: "Debates in philosophy of mind and ethics ask how far human empathy accurately tracks sentience across unfamiliar bodies, species, and non-biological systems that imitate expressive cues.",
+      example: "Watching a dog limp immediately evokes concern because you recognize felt discomfort rather than mere mechanical wear.",
+      src: "self"
+    }
+  ].map(item => ({
+    ...item,
+    source: byId[item.from],
+    target: byId[item.to],
+    label: item.from + " ↔ " + item.to
+  }));
+
+  function openNodeSheet(node) {
+    const group = groups[node.group];
+    const src = sources[node.src];
+    sheetBadge.textContent = group.label;
+    sheetBadge.style.color = group.color;
+    sheetTitle.textContent = node.id;
+    populateSheet(node.overview, node.debate, node.example, src);
+  }
+
+  function openBridgeSheet(bridge) {
+    const src = sources[bridge.src];
+    sheetBadge.textContent = "Cross-Link Bridge";
+    sheetBadge.style.color = "#d8b4fe";
+    sheetTitle.textContent = bridge.label;
+    populateSheet(bridge.overview, bridge.debate, bridge.example, src);
+  }
+
+  function populateSheet(overview, debate, example, src) {
+    sheetScroll.innerHTML = "";
+
+    const pOverview = document.createElement("p");
+    pOverview.textContent = overview;
+    sheetScroll.appendChild(pOverview);
+
+    const secDebate = document.createElement("div");
+    secDebate.className = "sheet-section";
+    const lblDebate = document.createElement("div");
+    lblDebate.className = "sheet-label";
+    lblDebate.textContent = "Key Debate";
+    const txtDebate = document.createElement("p");
+    txtDebate.textContent = debate;
+    secDebate.appendChild(lblDebate);
+    secDebate.appendChild(txtDebate);
+    sheetScroll.appendChild(secDebate);
+
+    const secEx = document.createElement("div");
+    secEx.className = "sheet-section";
+    const lblEx = document.createElement("div");
+    lblEx.className = "sheet-label";
+    lblEx.textContent = "Concrete Example";
+    const txtEx = document.createElement("p");
+    txtEx.textContent = example;
+    secEx.appendChild(lblEx);
+    secEx.appendChild(txtEx);
+    sheetScroll.appendChild(secEx);
+
+    const srcRow = document.createElement("div");
+    srcRow.className = "sheet-source";
+    srcRow.appendChild(document.createTextNode("Source: "));
+    const link = document.createElement("a");
+    link.href = src.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = src.title;
+    srcRow.appendChild(link);
+    sheetScroll.appendChild(srcRow);
+
+    sheetScroll.scrollTop = 0;
+    sheet.classList.add("open");
+  }
+
+  function closeSheet() {
+    sheet.classList.remove("open");
+    selectedNode = null;
+    selectedBridge = null;
+  }
+  sheetCloseBtn.addEventListener("click", closeSheet);
+
+  const links = [];
+  const hubNames = ["Felt Experience", "Thinking & Memory", "Attention & Selfhood"];
+  hubNames.forEach(hub => links.push({ source: byId["Consciousness"], target: byId[hub], hubLink: true }));
+  nodes.forEach(node => {
+    if (node.tier === 2) {
+      const parentName = node.group === "felt" ? "Felt Experience" : node.group === "think" ? "Thinking & Memory" : "Attention & Selfhood";
+      links.push({ source: byId[parentName], target: node, hubLink: false });
+    }
+  });
+
+  function scatterNodes() {
+    nodes.forEach((n, idx) => {
+      if (n.tier === 0) {
+        n.x = 0; n.y = 0; n.z = 0;
+      } else if (n.tier === 1) {
+        const angle = hubNames.indexOf(n.id) * ((Math.PI * 2) / 3);
+        n.x = Math.cos(angle) * 120;
+        n.y = (hubNames.indexOf(n.id) - 1) * 35;
+        n.z = Math.sin(angle) * 120;
+      } else {
+        const phi = Math.acos(1 - 2 * ((idx + 0.5) / nodes.length));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
+        const r = 190 + (idx % 4) * 28;
+        n.x = r * Math.sin(phi) * Math.cos(theta);
+        n.y = r * Math.cos(phi);
+        n.z = r * Math.sin(phi) * Math.sin(theta);
+      }
+      n.vx = 0; n.vy = 0; n.vz = 0;
+    });
+  }
+  scatterNodes();
+
+  let repulsion = 2600;
+  let springLength = 115;
+  let showBridges = true;
+  let yaw = 0.45;
+  let pitch = 0.25;
+  let zoom = window.innerWidth <= 640 ? 640 : 540;
+  let autoOrbit = true;
+  let selectedNode = null;
+  let selectedBridge = null;
+  let projected = [];
+  let projectedBridges = [];
+
+  const repulsionInput = document.getElementById("repulsion");
+  const repulsionVal = document.getElementById("repulsionVal");
+  const springLenInput = document.getElementById("springLen");
+  const springLenVal = document.getElementById("springLenVal");
+  const crossBtn = document.getElementById("crossBtn");
+  const spinBtn = document.getElementById("spinBtn");
+  const reheatBtn = document.getElementById("reheatBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  repulsionInput.addEventListener("input", () => {
+    repulsion = Number(repulsionInput.value);
+    repulsionVal.textContent = repulsion;
+  });
+  springLenInput.addEventListener("input", () => {
+    springLength = Number(springLenInput.value);
+    springLenVal.textContent = springLength;
+  });
+  crossBtn.addEventListener("click", () => {
+    showBridges = !showBridges;
+    crossBtn.textContent = showBridges ? "Bridges: On" : "Bridges: Off";
+    crossBtn.classList.toggle("active", showBridges);
+    if (!showBridges && selectedBridge) {
+      closeSheet();
+    }
+  });
+  spinBtn.addEventListener("click", () => {
+    autoOrbit = !autoOrbit;
+    spinBtn.textContent = autoOrbit ? "Orbit: On" : "Orbit: Off";
+  });
+  reheatBtn.addEventListener("click", scatterNodes);
+  resetBtn.addEventListener("click", () => {
+    yaw = 0.45;
+    pitch = 0.25;
+    zoom = window.innerWidth <= 640 ? 640 : 540;
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  let dragging = false;
+  let moved = false;
+  let lastX = 0;
+  let lastY = 0;
+  let pinchDist = null;
+
+  canvas.addEventListener("pointerdown", e => {
+    dragging = true;
+    moved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    yaw += dx * 0.0065;
+    pitch = Math.max(-1.35, Math.min(1.35, pitch + dy * 0.0065));
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  canvas.addEventListener("pointerup", e => {
+    dragging = false;
+    if (!moved) {
+      let hitNode = null;
+      for (let i = projected.length - 1; i >= 0; i--) {
+        const p = projected[i];
+        const d = Math.hypot(e.clientX - p.sx, e.clientY - p.sy);
+        if (d <= Math.max(16, p.sr + 8)) {
+          hitNode = p.node;
+          break;
+        }
+      }
+      if (hitNode) {
+        selectedNode = hitNode;
+        selectedBridge = null;
+        openNodeSheet(hitNode);
+        return;
+      }
+
+      if (showBridges) {
+        let bestBridge = null;
+        let bestDist = 16;
+        for (let i = 0; i < projectedBridges.length; i++) {
+          const b = projectedBridges[i];
+          const midDist = Math.hypot(e.clientX - b.mx, e.clientY - b.my);
+          const segDist = distToSegment(e.clientX, e.clientY, b.x1, b.y1, b.x2, b.y2);
+          const d = Math.min(midDist, segDist);
+          if (d < bestDist) {
+            bestDist = d;
+            bestBridge = b.bridge;
+          }
+        }
+        if (bestBridge) {
+          selectedBridge = bestBridge;
+          selectedNode = null;
+          openBridgeSheet(bestBridge);
+          return;
+        }
+      }
+
+      closeSheet();
+    }
+  });
+
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoom = Math.max(260, Math.min(980, zoom + e.deltaY * 0.35));
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", e => {
+    if (e.touches.length === 2) {
+      const d = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (pinchDist !== null) {
+        zoom = Math.max(260, Math.min(980, zoom - (d - pinchDist) * 1.1));
+      }
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchend", () => { pinchDist = null; });
+
+  function stepPhysics() {
+    const nCount = nodes.length;
+    for (let i = 0; i < nCount; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nCount; j++) {
+        const b = nodes[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let dz = b.z - a.z;
+        const distSq = dx * dx + dy * dy + dz * dz + 36;
+        const dist = Math.sqrt(distSq);
+        const force = repulsion / distSq;
+        const fx = (dx / dist) * force;
+        const fy = (dy / dist) * force;
+        const fz = (dz / dist) * force;
+        if (a.tier !== 0) { a.vx -= fx; a.vy -= fy; a.vz -= fz; }
+        if (b.tier !== 0) { b.vx += fx; b.vy += fy; b.vz += fz; }
+      }
+    }
+
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      const a = link.source;
+      const b = link.target;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dz = b.z - a.z;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+      const rest = link.hubLink ? springLength * 1.12 : springLength * 0.85;
+      const stiffness = link.hubLink ? 0.055 : 0.045;
+      const pull = (dist - rest) * stiffness;
+      const fx = (dx / dist) * pull;
+      const fy = (dy / dist) * pull;
+      const fz = (dz / dist) * pull;
+      if (a.tier !== 0) { a.vx += fx; a.vy += fy; a.vz += fz; }
+      if (b.tier !== 0) { b.vx -= fx; b.vy -= fy; b.vz -= fz; }
+    }
+
+    if (showBridges) {
+      for (let i = 0; i < crossLinks.length; i++) {
+        const bridge = crossLinks[i];
+        const a = bridge.source;
+        const b = bridge.target;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+        const rest = springLength * 1.48;
+        const pull = (dist - rest) * 0.012;
+        const fx = (dx / dist) * pull;
+        const fy = (dy / dist) * pull;
+        const fz = (dz / dist) * pull;
+        a.vx += fx; a.vy += fy; a.vz += fz;
+        b.vx -= fx; b.vy -= fy; b.vz -= fz;
+      }
+    }
+
+    for (let i = 0; i < nCount; i++) {
+      const n = nodes[i];
+      if (n.tier === 0) {
+        n.x = 0; n.y = 0; n.z = 0;
+        continue;
+      }
+      n.vx -= n.x * 0.0022;
+      n.vy -= n.y * 0.0022;
+      n.vz -= n.z * 0.0022;
+      n.vx *= 0.86;
+      n.vy *= 0.86;
+      n.vz *= 0.86;
+      n.x += n.vx;
+      n.y += n.vy;
+      n.z += n.vz;
+    }
+  }
+
+  function project(n, w, h) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = n.x * cy - n.z * sy;
+    const z1 = n.x * sy + n.z * cy;
+    const y2 = n.y * cp - z1 * sp;
+    const z2 = n.y * sp + z1 * cp;
+    const fov = 560;
+    const scale = fov / Math.max(90, fov + z2 + zoom - 420);
+    return {
+      node: n,
+      sx: w * 0.5 + x1 * scale,
+      sy: h * 0.5 + y2 * scale,
+      z: z2,
+      scale,
+      sr: n.radius * scale
+    };
+  }
+
+  function render() {
+    stepPhysics();
+    if (autoOrbit && !dragging) yaw += 0.0025;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const map = new Map();
+    projected = nodes.map(n => {
+      const p = project(n, w, h);
+      map.set(n.id, p);
+      return p;
+    });
+
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      const pa = map.get(link.source.id);
+      const pb = map.get(link.target.id);
+      const color = groups[link.target.group].color;
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = link.hubLink ? 0.55 : 0.34;
+      ctx.lineWidth = link.hubLink ? 2.1 : 1.25;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    projectedBridges = [];
+    if (showBridges) {
+      for (let i = 0; i < crossLinks.length; i++) {
+        const bridge = crossLinks[i];
+        const pa = map.get(bridge.source.id);
+        const pb = map.get(bridge.target.id);
+        const mx = (pa.sx + pb.sx) * 0.5;
+        const my = (pa.sy + pb.sy) * 0.5;
+        const isActive = selectedBridge === bridge;
+
+        projectedBridges.push({
+          bridge,
+          x1: pa.sx,
+          y1: pa.sy,
+          x2: pb.sx,
+          y2: pb.sy,
+          mx,
+          my
+        });
+
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
+        ctx.strokeStyle = isActive ? "#f5d0fe" : "#d8b4fe";
+        ctx.globalAlpha = isActive ? 0.95 : 0.48;
+        ctx.lineWidth = isActive ? 2.5 : 1.35;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const d = isActive ? 5.8 : 4.1;
+        ctx.translate(mx, my);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = isActive ? "#ffffff" : "#d8b4fe";
+        ctx.globalAlpha = isActive ? 1 : 0.85;
+        ctx.fillRect(-d * 0.5, -d * 0.5, d, d);
+        if (isActive) {
+          ctx.strokeStyle = "#c084fc";
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(-d * 0.5, -d * 0.5, d, d);
+        }
+        ctx.restore();
+      }
+    }
+
+    projected.sort((a, b) => b.z - a.z);
+
+    for (let i = 0; i < projected.length; i++) {
+      const p = projected[i];
+      const color = groups[p.node.group].color;
+      const isBridgeEndpoint = selectedBridge && (selectedBridge.source === p.node || selectedBridge.target === p.node);
+      const isSelected = (selectedNode && selectedNode.id === p.node.id) || isBridgeEndpoint;
+      const depthAlpha = Math.max(0.38, Math.min(1, p.scale * 0.92));
+
+      ctx.save();
+      ctx.globalAlpha = depthAlpha;
+
+      const glow = ctx.createRadialGradient(p.sx, p.sy, p.sr * 0.1, p.sx, p.sy, p.sr * 2.2);
+      glow.addColorStop(0, color);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, p.sr * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(3, p.sr), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isSelected || p.node.tier === 0) {
+        ctx.strokeStyle = isBridgeEndpoint ? "#f5d0fe" : "#ffffff";
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.stroke();
+      }
+
+      const fontSize = Math.round(Math.max(10, (p.node.tier === 0 ? 15 : p.node.tier === 1 ? 12.5 : 11) * p.scale));
+      ctx.font = (p.node.tier < 2 ? "700 " : "500 ") + fontSize + "px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "rgba(7, 11, 22, 0.85)";
+      ctx.fillText(p.node.id, p.sx + 1, p.sy + p.sr + 5);
+      ctx.fillStyle = "#eef3ff";
+      ctx.fillText(p.node.id, p.sx, p.sy + p.sr + 4);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
